@@ -117,7 +117,7 @@ func Connect(ctx context.Context, cfg xyzshell.Config, password string, ask Trus
 	clientConn, channels, requests, err := ssh.NewClientConn(conn, cfg.Address(), clientConfig)
 	if err != nil {
 		_ = conn.Close()
-		return nil, fmt.Errorf("SSH handshake or authentication failed: %w", err)
+		return nil, describeConnectError(err)
 	}
 	var negotiated ssh.NegotiatedAlgorithms
 	if metadata, ok := clientConn.(ssh.AlgorithmsConnMetadata); ok {

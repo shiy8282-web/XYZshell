@@ -311,7 +311,11 @@ func main() {
 				connecting = false
 				if err != nil {
 					connectButton.Enable()
-					status.SetText("连接失败")
+					if selected == "SSH" {
+						status.SetText(sshclient.ErrorSummary(err))
+					} else {
+						status.SetText("连接失败")
+					}
 					dialog.ShowError(err, w)
 					return
 				}
