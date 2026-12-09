@@ -93,7 +93,22 @@ func Connect(ctx context.Context, cfg xyzshell.Config, password string, ask Trus
 	if len(authPrompts) > 0 && authPrompts[0] != nil {
 		authMethods = append(authMethods, ssh.KeyboardInteractive(authPrompts[0]))
 	}
+	// Include the upstream supported list because its default KEX list omits
+	// diffie-hellman-group-exchange-sha256, which some network devices require.
+	algorithms := ssh.SupportedAlgorithms()
+	macs := append([]string(nil), algorithms.MACs...)
+	// Keep legacy RIPEMD160 MACs after modern options so they are only selected
+	// when required by the server's offered algorithms.
+	macs = append(macs,
+		ssh.InsecureHMACRIPEMD160,
+		ssh.InsecureHMACRIPEMD160OpenSSH,
+		ssh.InsecureHMACRIPEMD160OpenSSHAlias,
+	)
 	clientConfig := &ssh.ClientConfig{
+		Config: ssh.Config{
+			KeyExchanges: algorithms.KeyExchanges,
+			MACs:         macs,
+		},
 		User:            cfg.User,
 		Auth:            authMethods,
 		HostKeyCallback: callback,
@@ -257,4 +272,3 @@ func defaultKeySigners() []ssh.Signer {
 	}
 	return signers
 }
-

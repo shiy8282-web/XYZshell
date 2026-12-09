@@ -11,6 +11,7 @@ The application version is stored in `pkg/xyzshell/VERSION`. The GUI window titl
 ## Connection types
 
 - **SSH**: password authentication, first-use host-key fingerprint confirmation, and trusted key storage in the user's configuration directory under XYZshell/known_hosts. Changed host keys are rejected.
+- **Legacy SSH compatibility**: supports `diffie-hellman-group-exchange-sha256` and RIPEMD160 MAC variants for older network devices; modern MACs stay first in the preference list.
 - **Telnet**: TCP terminal connection with Telnet option negotiation, terminal type, and window-size reporting. Telnet sends data without encryption; use it only on trusted networks.
 - **Serial**: choose or enter a port such as COM3, /dev/ttyUSB0, or /dev/ttyACM0; configure baud rate, data bits, parity, and stop bits.
 
