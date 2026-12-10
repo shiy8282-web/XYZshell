@@ -34,6 +34,8 @@ func (p ConnectionProfile) DisplayName() string {
 		return fmt.Sprintf("SSH %s@%s:%d", p.User, p.Host, p.Port)
 	case "Telnet":
 		return fmt.Sprintf("Telnet %s:%d", p.Host, p.Port)
+	case "TCP":
+		return fmt.Sprintf("TCP %s:%d", p.Host, p.Port)
 	case "Serial":
 		return fmt.Sprintf("Serial %s (%d baud, %d data, %s parity, %d stop)", p.SerialPort, p.BaudRate, p.DataBits, p.Parity, p.StopBits)
 	default:

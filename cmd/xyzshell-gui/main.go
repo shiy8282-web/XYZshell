@@ -20,6 +20,7 @@ import (
 	"xyzshell/pkg/serialclient"
 	"xyzshell/pkg/sessionlog"
 	"xyzshell/pkg/sshclient"
+	"xyzshell/pkg/tcpclient"
 	"xyzshell/pkg/telnetclient"
 	"xyzshell/pkg/xyzshell"
 )
@@ -37,7 +38,7 @@ func main() {
 	w := a.NewWindow(fmt.Sprintf("XYZshell v%s", xyzshell.Version))
 	w.Resize(fyne.NewSize(900, 620))
 
-	protocol := widget.NewSelect([]string{"SSH", "Telnet", "Serial"}, nil)
+	protocol := widget.NewSelect([]string{"SSH", "Telnet", "TCP", "Serial"}, nil)
 	protocol.SetSelected("SSH")
 	host := widget.NewEntry()
 	host.SetPlaceHolder("example.com")
@@ -179,7 +180,7 @@ func main() {
 		var target string
 		var networkPort uint16
 		switch selected {
-		case "SSH", "Telnet":
+		case "SSH", "Telnet", "TCP":
 			portValue, err := strconv.ParseUint(strings.TrimSpace(port.Text), 10, 16)
 			if err != nil || portValue == 0 {
 				dialog.ShowError(fmt.Errorf("端口必须是 1 到 65535 之间的数字"), w)
@@ -196,10 +197,10 @@ func main() {
 				profile = xyzshell.ConnectionProfile{Protocol: "SSH", Host: cfg.Host, Port: cfg.Port, User: cfg.User}
 			} else {
 				if target == "" || strings.ContainsAny(target, " \t\r\n/\\") {
-					dialog.ShowError(fmt.Errorf("请输入有效的 Telnet 主机名或 IP 地址"), w)
+					dialog.ShowError(fmt.Errorf("请输入有效的 %s 主机名或 IP 地址", selected), w)
 					return
 				}
-				profile = xyzshell.ConnectionProfile{Protocol: "Telnet", Host: target, Port: networkPort}
+				profile = xyzshell.ConnectionProfile{Protocol: selected, Host: target, Port: networkPort}
 			}
 		case "Serial":
 			target = strings.TrimSpace(serialPort.Text)
@@ -255,6 +256,8 @@ func main() {
 				})
 			case "Telnet":
 				s, err = telnetclient.Connect(target, networkPort)
+			case "TCP":
+				s, err = tcpclient.Connect(target, networkPort)
 			case "Serial":
 				s, err = serialclient.Connect(serialCfg)
 			}
@@ -293,6 +296,9 @@ func main() {
 				case "Telnet":
 					status.SetText(fmt.Sprintf("已连接到 %s:%d（明文）", target, networkPort))
 					cipherStatus.SetText("加密方式：无（Telnet 明文连接）")
+				case "TCP":
+					status.SetText(fmt.Sprintf("已连接到 %s:%d（原始 TCP）", target, networkPort))
+					cipherStatus.SetText("加密方式：无（原始 TCP 明文）")
 				default:
 					status.SetText("已连接到 " + cfg.Address())
 					if details, ok := s.(interface{ EncryptionSummary() string }); ok {
@@ -383,11 +389,9 @@ func main() {
 	disconnectButton.Disable()
 
 	algorithms := widget.NewButton("SSH 加密算法", func() {
-		alg := xyzshell.Algorithms()
-		legacy := xyzshell.InsecureAlgorithms()
-		body := fmt.Sprintf("当前安全默认值（按优先顺序）\n\n密钥交换\n%s\n\n主机密钥\n%s\n\n加密\n%s\n\nMAC\n%s\n\n已实现但默认排除的旧算法\n%s\n%s\n%s\n%s",
-			strings.Join(alg.KeyExchanges, "\n"), strings.Join(alg.HostKeys, "\n"), strings.Join(alg.Ciphers, "\n"), strings.Join(alg.MACs, "\n"),
-			strings.Join(legacy.KeyExchanges, "\n"), strings.Join(legacy.HostKeys, "\n"), strings.Join(legacy.Ciphers, "\n"), strings.Join(legacy.MACs, "\n"))
+		alg := sshclient.OfferedAlgorithms()
+		body := fmt.Sprintf("协商顺序：现代算法优先，旧算法仅在设备不支持现代算法时作为回退。\n\n密钥交换\n%s\n\n主机密钥\n%s\n\n加密\n%s\n\nMAC\n%s",
+			strings.Join(alg.KeyExchanges, "\n"), strings.Join(alg.HostKeys, "\n"), strings.Join(alg.Ciphers, "\n"), strings.Join(alg.MACs, "\n"))
 		dialog.ShowInformation("SSH 算法能力", body, w)
 	})
 

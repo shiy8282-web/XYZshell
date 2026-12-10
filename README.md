@@ -11,8 +11,9 @@ The application version is stored in `pkg/xyzshell/VERSION`. The GUI window titl
 ## Connection types
 
 - **SSH**: password authentication, first-use host-key fingerprint confirmation, and trusted key storage in the user's configuration directory under XYZshell/known_hosts. Changed host keys are rejected.
-- **Extended SSH algorithm compatibility**: connects to network equipment requiring less-common algorithms that some clients do not offer, including `diffie-hellman-group-exchange-sha256` and RIPEMD160 MAC variants. Modern algorithms remain preferred; broader algorithm coverage is planned.
+- **Extended SSH algorithm compatibility**: connects to older network equipment that other clients may reject. Modern algorithms are preferred; implemented legacy fallbacks include group1/group14/group-exchange SHA-1 KEX, RSA-SHA1/DSA host keys, AES-CBC/3DES/RC4 ciphers, and SHA1-96/RIPEMD160 MACs. Weak algorithms are offered only after modern choices, and broader coverage is planned.
 - **Telnet**: TCP terminal connection with Telnet option negotiation, terminal type, and window-size reporting. Telnet sends data without encryption; use it only on trusted networks.
+- **Raw TCP**: connect directly to TCP console servers and endpoints without Telnet negotiation. Raw TCP sends data without encryption.
 - **Serial**: choose or enter a port such as COM3, /dev/ttyUSB0, or /dev/ttyACM0; configure baud rate, data bits, parity, and stop bits.
 
 The GUI connects the embedded terminal directly to the selected session and supports character-by-character input. SSH PTY and Telnet window sizes follow the terminal. Serial connections use the selected port's configured line settings. The CLI accepts one line at a time and sends it when you press Enter.

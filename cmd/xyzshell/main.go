@@ -13,6 +13,7 @@ import (
 	"xyzshell/pkg/serialclient"
 	"xyzshell/pkg/sessionlog"
 	"xyzshell/pkg/sshclient"
+	"xyzshell/pkg/tcpclient"
 	"xyzshell/pkg/telnetclient"
 	"xyzshell/pkg/xyzshell"
 )
@@ -29,10 +30,10 @@ func main() {
 		fmt.Println("xyzshell", xyzshell.Version)
 		return
 	}
-	protocol := flag.String("protocol", "ssh", "connection type: ssh, telnet, or serial")
-	host := flag.String("host", "", "SSH/Telnet server hostname or IP")
+	protocol := flag.String("protocol", "ssh", "connection type: ssh, telnet, tcp, or serial")
+	host := flag.String("host", "", "SSH/Telnet/TCP server hostname or IP")
 	user := flag.String("user", "", "SSH username")
-	port := flag.Uint("port", 22, "SSH/Telnet server port")
+	port := flag.Uint("port", 22, "SSH/Telnet/TCP server port")
 	serialPort := flag.String("serial-port", "", "serial port name, such as COM3 or /dev/ttyUSB0")
 	baud := flag.Int("baud", 9600, "serial baud rate")
 	dataBits := flag.Int("data-bits", 8, "serial data bits (5-8)")
@@ -78,6 +79,15 @@ func main() {
 		var client *telnetclient.Client
 		client, err = telnetclient.Connect(*host, uint16(*port))
 		s = client
+	case "tcp":
+		if *host == "" || *port == 0 || *port > 65535 {
+			fmt.Fprintln(os.Stderr, "Usage: xyzshell -protocol tcp -host server.example -port 2000 [-log]")
+			os.Exit(2)
+		}
+		profile = xyzshell.ConnectionProfile{Protocol: "TCP", Host: *host, Port: uint16(*port)}
+		var client *tcpclient.Client
+		client, err = tcpclient.Connect(*host, uint16(*port))
+		s = client
 	case "serial":
 		profile = xyzshell.ConnectionProfile{
 			Protocol: "Serial", SerialPort: *serialPort, BaudRate: *baud,
@@ -90,7 +100,7 @@ func main() {
 		})
 		s = client
 	default:
-		fmt.Fprintln(os.Stderr, "protocol must be ssh, telnet, or serial")
+		fmt.Fprintln(os.Stderr, "protocol must be ssh, telnet, tcp, or serial")
 		os.Exit(2)
 	}
 	if err != nil {
