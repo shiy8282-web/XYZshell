@@ -37,6 +37,8 @@ const (
 	CipherAES192CTR            = "aes192-ctr"
 	CipherAES256CTR            = "aes256-ctr"
 	InsecureCipherAES128CBC    = "aes128-cbc"
+	InsecureCipherAES192CBC    = "aes192-cbc"
+	InsecureCipherAES256CBC    = "aes256-cbc"
 	InsecureCipherTripleDESCBC = "3des-cbc"
 	InsecureCipherRC4          = "arcfour"
 	InsecureCipherRC4128       = "arcfour128"
@@ -52,6 +54,7 @@ const (
 	InsecureKeyExchangeDH14SHA1  = "diffie-hellman-group14-sha1"
 	KeyExchangeDH14SHA256        = "diffie-hellman-group14-sha256"
 	KeyExchangeDH16SHA512        = "diffie-hellman-group16-sha512"
+	KeyExchangeDH18SHA512        = "diffie-hellman-group18-sha512"
 	KeyExchangeECDHP256          = "ecdh-sha2-nistp256"
 	KeyExchangeECDHP384          = "ecdh-sha2-nistp384"
 	KeyExchangeECDHP521          = "ecdh-sha2-nistp521"
@@ -95,6 +98,7 @@ var (
 		KeyExchangeECDHP521,
 		KeyExchangeDH14SHA256,
 		KeyExchangeDH16SHA512,
+		KeyExchangeDH18SHA512,
 		KeyExchangeDHGEXSHA256,
 	}
 	// defaultKexAlgos specifies the default preference for key-exchange
@@ -132,6 +136,8 @@ var (
 	// package and which have security issues.
 	insecureCiphers = []string{
 		InsecureCipherAES128CBC,
+		InsecureCipherAES192CBC,
+		InsecureCipherAES256CBC,
 		InsecureCipherTripleDESCBC,
 		InsecureCipherRC4256,
 		InsecureCipherRC4128,
@@ -444,7 +450,8 @@ func (a *DirectionAlgorithms) rekeyBytes() int64 {
 	// 2^(BLOCKSIZE/4) blocks. For all AES flavors BLOCKSIZE is
 	// 128.
 	switch a.Cipher {
-	case CipherAES128CTR, CipherAES192CTR, CipherAES256CTR, CipherAES128GCM, CipherAES256GCM, InsecureCipherAES128CBC:
+	case CipherAES128CTR, CipherAES192CTR, CipherAES256CTR, CipherAES128GCM, CipherAES256GCM,
+		InsecureCipherAES128CBC, InsecureCipherAES192CBC, InsecureCipherAES256CBC:
 		return 16 * (1 << 32)
 
 	}
