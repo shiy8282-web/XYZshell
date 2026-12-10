@@ -12,9 +12,11 @@ import (
 	"crypto/sha1"
 	"crypto/sha256"
 	"crypto/sha512"
+	"encoding/binary"
 	"hash"
 	"slices"
 
+	"github.com/fakeboboliu/umac"
 	"golang.org/x/crypto/ripemd160"
 )
 
@@ -29,6 +31,32 @@ type macMode struct {
 type truncatingMAC struct {
 	length int
 	hmac   hash.Hash
+}
+
+// umacMAC adapts UMAC's nonce-taking Sum method to hash.Hash and supplies
+// SSH's packet sequence number as the 64-bit UMAC nonce.
+type umacMAC struct {
+	hash.Hash
+	nonce [8]byte
+}
+
+func (u *umacMAC) SetSequenceNumber(seq uint32) {
+	binary.BigEndian.PutUint64(u.nonce[:], uint64(seq))
+}
+
+func (u *umacMAC) Sum(in []byte) []byte {
+	var nonce [8]byte
+	copy(nonce[:], u.nonce[:])
+	return append(in, u.Hash.Sum(nonce[:])...)
+}
+
+func writeMACSequence(mac hash.Hash, seqNum uint32, seqNumBytes []byte) {
+	if withSequence, ok := mac.(interface{ SetSequenceNumber(uint32) }); ok {
+		withSequence.SetSequenceNumber(seqNum)
+		return
+	}
+	binary.BigEndian.PutUint32(seqNumBytes, seqNum)
+	_, _ = mac.Write(seqNumBytes)
 }
 
 func (t truncatingMAC) Write(data []byte) (int, error) {
@@ -68,6 +96,12 @@ func init() {
 	macModes[HMACSHA256] = &macMode{32, false, func(key []byte) hash.Hash {
 		return hmac.New(sha256.New, key)
 	}}
+	if !fips140.Enabled() {
+		supportedMACs = slices.Insert(supportedMACs, 4, UMAC128)
+		macModes[UMAC128] = &macMode{16, false, func(key []byte) hash.Hash {
+			return &umacMAC{Hash: umac.New16(key)}
+		}}
+	}
 
 	if fips140.Enabled() {
 		defaultMACs = slices.DeleteFunc(defaultMACs, func(algo string) bool {
@@ -79,6 +113,9 @@ func init() {
 
 	macModes[HMACSHA1] = &macMode{20, false, func(key []byte) hash.Hash {
 		return hmac.New(sha1.New, key)
+	}}
+	macModes[InsecureUMAC64] = &macMode{16, false, func(key []byte) hash.Hash {
+		return &umacMAC{Hash: umac.New8(key)}
 	}}
 	macModes[InsecureHMACSHA196] = &macMode{20, false, func(key []byte) hash.Hash {
 		return truncatingMAC{12, hmac.New(sha1.New, key)}

@@ -63,6 +63,9 @@ const (
 	KeyExchangeDHGEXSHA256       = "diffie-hellman-group-exchange-sha256"
 	// KeyExchangeMLKEM768X25519 is supported from Go 1.24.
 	KeyExchangeMLKEM768X25519 = "mlkem768x25519-sha256"
+	// KeyExchangeSNTRUP761X25519 is the post-quantum hybrid KEX from RFC 9941.
+	KeyExchangeSNTRUP761X25519        = "sntrup761x25519-sha512"
+	KeyExchangeSNTRUP761X25519OpenSSH = "sntrup761x25519-sha512@openssh.com"
 
 	// An alias for KeyExchangeCurve25519SHA256. This kex ID will be added if
 	// KeyExchangeCurve25519SHA256 is requested for backward compatibility with
@@ -85,6 +88,8 @@ const (
 	InsecureHMACRIPEMD160             = "hmac-ripemd160"
 	InsecureHMACRIPEMD160OpenSSH      = "hmac-ripemd160@openssh.com"
 	InsecureHMACRIPEMD160OpenSSHAlias = "hmac-ripemd160-openssh"
+	UMAC128                           = "umac-128@openssh.com"
+	InsecureUMAC64                    = "umac-64@openssh.com"
 )
 
 var (
@@ -159,6 +164,7 @@ var (
 		HMACSHA512ETM,
 		HMACSHA256,
 		HMACSHA512,
+		UMAC128,
 		HMACSHA1,
 		InsecureHMACSHA196,
 	}
@@ -166,6 +172,7 @@ var (
 	// package and which have security issues.
 	insecureMACs = []string{
 		InsecureHMACSHA196,
+		InsecureUMAC64,
 		InsecureHMACRIPEMD160,
 		InsecureHMACRIPEMD160OpenSSH,
 		InsecureHMACRIPEMD160OpenSSHAlias,

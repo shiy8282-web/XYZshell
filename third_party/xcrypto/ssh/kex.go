@@ -468,6 +468,14 @@ func init() {
 		return
 	}
 
+	if sntrupAvailable() {
+		kex := &sntrup761X25519SHA512{}
+		kexAlgoMap[KeyExchangeSNTRUP761X25519] = kex
+		kexAlgoMap[KeyExchangeSNTRUP761X25519OpenSSH] = kex
+		supportedKexAlgos = append([]string{KeyExchangeSNTRUP761X25519, KeyExchangeSNTRUP761X25519OpenSSH}, supportedKexAlgos...)
+		defaultKexAlgos = append([]string{KeyExchangeSNTRUP761X25519, KeyExchangeSNTRUP761X25519OpenSSH}, defaultKexAlgos...)
+	}
+
 	p, _ := new(big.Int).SetString(oakleyGroup2, 16)
 	kexAlgoMap[InsecureKeyExchangeDH1SHA1] = &dhGroup{
 		g:        new(big.Int).SetInt64(2),

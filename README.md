@@ -11,7 +11,7 @@ The application version is stored in `pkg/xyzshell/VERSION`. The GUI window titl
 ## Connection types
 
 - **SSH**: password authentication, first-use host-key fingerprint confirmation, and trusted key storage in the user's configuration directory under XYZshell/known_hosts. Changed host keys are rejected.
-- **Extended SSH algorithm compatibility**: connects to network equipment that other clients may reject. Modern algorithms are preferred; implemented options include DH group18 SHA-512, group1/group14/group-exchange SHA-1 KEX, RSA-SHA1/DSA host keys, AES-CBC (128/192/256), 3DES/RC4 ciphers, and SHA1-96/RIPEMD160 MACs. Weak algorithms are offered only as later compatibility choices. SNTRUP hybrid KEX and UMAC MACs are not yet implemented.
+- **Extended SSH algorithm compatibility**: connects to network equipment that other clients may reject. Modern algorithms are preferred, including ML-KEM and the RFC 9941 SNTRUP761/X25519 hybrid key exchange. UMAC-128 is supported as a MAC, with UMAC-64 available as a legacy compatibility option. Other compatibility choices include DH group18 SHA-512, group1/group14/group-exchange SHA-1 KEX, RSA-SHA1/DSA host keys, AES-CBC (128/192/256), 3DES/RC4 ciphers, and SHA1-96/RIPEMD160 MACs.
 - **Telnet**: TCP terminal connection with Telnet option negotiation, terminal type, and window-size reporting. Telnet sends data without encryption; use it only on trusted networks.
 - **Raw TCP**: connect directly to TCP console servers and endpoints without Telnet negotiation. Raw TCP sends data without encryption.
 - **Serial**: choose or enter a port such as COM3, /dev/ttyUSB0, or /dev/ttyACM0; configure baud rate, data bits, parity, and stop bits.
