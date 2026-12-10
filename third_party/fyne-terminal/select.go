@@ -1,6 +1,8 @@
 package terminal
 
 import (
+	"errors"
+
 	"fyne.io/fyne/v2"
 	widget2 "github.com/fyne-io/terminal/internal/widget"
 )
@@ -70,10 +72,22 @@ func (t *Terminal) copySelectedText(clipboard fyne.Clipboard) {
 }
 
 func (t *Terminal) pasteText(clipboard fyne.Clipboard) {
+	_ = t.Paste(clipboard)
+}
+
+// Paste sends clipboard text to the connected terminal, preserving bracketed
+// paste mode when the remote application has enabled it.
+func (t *Terminal) Paste(clipboard fyne.Clipboard) error {
+	if t.in == nil {
+		return errors.New("terminal session is not ready")
+	}
 	content := clipboard.Content()
+	if content == "" {
+		return nil
+	}
 
 	if t.bracketedPasteMode {
-		_, _ = t.in.Write(
+		_, err := t.in.Write(
 			append(
 				append(
 					[]byte{asciiEscape, '[', '2', '0', '0', '~'},
@@ -82,9 +96,10 @@ func (t *Terminal) pasteText(clipboard fyne.Clipboard) {
 				[]byte{asciiEscape, '[', '2', '0', '1', '~'}...,
 			),
 		)
-		return
+		return err
 	}
-	_, _ = t.in.Write([]byte(content))
+	_, err := t.in.Write([]byte(content))
+	return err
 }
 
 func (t *Terminal) hasSelectedText() bool {

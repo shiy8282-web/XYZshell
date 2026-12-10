@@ -1,6 +1,6 @@
 # XYZshell
 
-XYZshell is a cross-platform terminal client with a native Fyne desktop GUI, a CLI, and reusable Go connection packages. It supports SSH, Telnet, and serial connections.
+XYZshell is a cross-platform terminal client with a native Fyne desktop GUI, a CLI, and reusable Go connection packages. It supports SSH, Telnet, and serial connections, with extended SSH algorithm compatibility for older network equipment.
 
 The GUI keeps the live terminal and its scrollback in one continuous, scrollable terminal view.
 
@@ -11,15 +11,13 @@ The application version is stored in `pkg/xyzshell/VERSION`. The GUI window titl
 ## Connection types
 
 - **SSH**: password authentication, first-use host-key fingerprint confirmation, and trusted key storage in the user's configuration directory under XYZshell/known_hosts. Changed host keys are rejected.
-- **Legacy SSH compatibility**: supports `diffie-hellman-group-exchange-sha256` and RIPEMD160 MAC variants for older network devices; modern MACs stay first in the preference list.
+- **Extended SSH algorithm compatibility**: connects to network equipment requiring less-common algorithms that some clients do not offer, including `diffie-hellman-group-exchange-sha256` and RIPEMD160 MAC variants. Modern algorithms remain preferred; broader algorithm coverage is planned.
 - **Telnet**: TCP terminal connection with Telnet option negotiation, terminal type, and window-size reporting. Telnet sends data without encryption; use it only on trusted networks.
 - **Serial**: choose or enter a port such as COM3, /dev/ttyUSB0, or /dev/ttyACM0; configure baud rate, data bits, parity, and stop bits.
 
 The GUI connects the embedded terminal directly to the selected session and supports character-by-character input. SSH PTY and Telnet window sizes follow the terminal. Serial connections use the selected port's configured line settings. The CLI accepts one line at a time and sends it when you press Enter.
 
-## Connection history and session logs
-
-After a successful connection, XYZshell remembers its settings in the user's configuration directory under XYZshell/connections.json. The GUI's recent-connections list can restore these settings. Passwords and other credentials are never saved in connection history.
+## Session logs
 
 Session logging is optional and off by default. Turn on “保存终端输入/输出日志” in the GUI or pass -log to the CLI to save raw terminal input and output under the XYZshell/logs folder in the user's configuration directory. Logs can contain commands, typed passwords, and other sensitive terminal data, especially for Telnet and serial sessions. Review the log before sharing it.
 

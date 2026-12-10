@@ -59,8 +59,6 @@ func main() {
 	parity.SetSelected("None")
 	stopBits := widget.NewSelect([]string{"1", "2"}, nil)
 	stopBits.SetSelected("1")
-	historySelect := widget.NewSelect(nil, nil)
-	history := []xyzshell.ConnectionProfile{}
 	status := widget.NewLabel("未连接")
 	cipherStatus := widget.NewLabel("加密方式：未连接")
 	termView := terminal.New()
@@ -117,14 +115,13 @@ func main() {
 	}
 	hostField := inlineField("主机", host, 150)
 	portField := inlineField("端口", port, 72)
-	userField := inlineField("用户名", user, 180)
-	passwordField := inlineField("密码", password, 180)
+	userField := inlineField("用户名", user, 132)
+	passwordField := inlineField("密码", password, 132)
 	serialField := inlineField("串口", serialPort, 92)
 	baudField := inlineField("波特率", baud, 72)
 	dataBitsField := inlineField("数据位", dataBits, 64)
 	parityField := inlineField("校验位", parity, 76)
 	stopBitsField := inlineField("停止位", stopBits, 60)
-	historyField := inlineField("最近连接", historySelect, 150)
 	refreshPorts := widget.NewButton("刷新串口", func() {
 		ports, err := serialclient.ListPorts()
 		if err != nil {
@@ -138,8 +135,7 @@ func main() {
 	})
 	protocolField := inlineField("连接方式", protocol, 92)
 	connectionFields := container.NewHBox(
-		protocolField, hostField, portField, historyField, layout.NewSpacer())
-	authFields := container.NewHBox(userField, passwordField, layout.NewSpacer())
+		protocolField, hostField, portField, userField, passwordField, layout.NewSpacer())
 	serialFields := container.NewHBox(
 		serialField, refreshPorts, baudField, dataBitsField, parityField, stopBitsField, layout.NewSpacer())
 	serialFields.Hide()
@@ -168,54 +164,9 @@ func main() {
 	protocol.OnChanged = updateFields
 	updateFields(protocol.Selected)
 
-	historySelect.OnChanged = func(label string) {
-		for _, profile := range history {
-			if profile.DisplayName() != label {
-				continue
-			}
-			protocol.SetSelected(profile.Protocol)
-			host.SetText(profile.Host)
-			user.SetText(profile.User)
-			if profile.Port != 0 {
-				port.SetText(strconv.Itoa(int(profile.Port)))
-			}
-			serialPort.SetText(profile.SerialPort)
-			if profile.BaudRate != 0 {
-				baud.SetText(strconv.Itoa(profile.BaudRate))
-			}
-			if profile.DataBits != 0 {
-				dataBits.SetSelected(strconv.Itoa(profile.DataBits))
-			}
-			if profile.Parity != "" {
-				parity.SetSelected(profile.Parity)
-			}
-			if profile.StopBits != 0 {
-				stopBits.SetSelected(strconv.Itoa(profile.StopBits))
-			}
-			password.SetText("")
-			return
-		}
-	}
-	refreshHistory := func(profiles []xyzshell.ConnectionProfile) {
-		history = profiles
-		options := make([]string, 0, len(profiles))
-		for _, profile := range profiles {
-			options = append(options, profile.DisplayName())
-		}
-		historySelect.SetOptions(options)
-		if len(options) == 0 {
-			historySelect.ClearSelected()
-		}
-	}
-	if profiles, err := xyzshell.LoadConnectionHistory(); err != nil {
-		status.SetText("连接历史读取失败: " + err.Error())
-	} else {
-		refreshHistory(profiles)
-	}
-
 	var current terminalSession
 	connecting := false
-	var connectButton, disconnectButton *widget.Button
+	var connectButton, disconnectButton, pasteButton *widget.Button
 
 	connectButton = widget.NewButton("连接", func() {
 		if connecting || current != nil {
@@ -333,6 +284,8 @@ func main() {
 				scrollbackView.ScrollToBottom()
 				connectButton.Disable()
 				disconnectButton.Enable()
+				pasteButton.Enable()
+				w.Canvas().Focus(liveTerminal)
 				switch selected {
 				case "Serial":
 					status.SetText("已连接串口 " + target)
@@ -347,11 +300,6 @@ func main() {
 					} else {
 						cipherStatus.SetText("加密方式：SSH（协商信息不可用）")
 					}
-				}
-				if profiles, historyErr := xyzshell.RememberConnection(profile); historyErr != nil {
-					dialog.ShowError(fmt.Errorf("连接已成功，但无法保存历史记录：%w", historyErr), w)
-				} else {
-					refreshHistory(profiles)
 				}
 				resizeMu.Lock()
 				resizeSession = s
@@ -381,6 +329,7 @@ func main() {
 							current = nil
 							connectButton.Enable()
 							disconnectButton.Disable()
+							pasteButton.Disable()
 							status.SetText("连接已关闭")
 							cipherStatus.SetText("加密方式：未连接")
 						}
@@ -389,12 +338,31 @@ func main() {
 			})
 		}()
 	})
+	connectButton.Importance = widget.SuccessImportance
+	pasteButton = widget.NewButton("粘贴", func() {
+		if current == nil {
+			return
+		}
+		if err := termView.Paste(a.Clipboard()); err != nil {
+			dialog.ShowError(fmt.Errorf("粘贴失败：%w", err), w)
+			return
+		}
+		w.Canvas().Focus(liveTerminal)
+	})
+	pasteButton.Importance = widget.LowImportance
+	pasteButton.Disable()
+	password.OnSubmitted = func(string) {
+		if connectButton != nil && !connectButton.Disabled() && connectButton.OnTapped != nil {
+			connectButton.OnTapped()
+		}
+	}
 	disconnectButton = widget.NewButton("断开", func() {
 		if current == nil {
 			return
 		}
 		s := current
 		current = nil
+		pasteButton.Disable()
 		resizeMu.Lock()
 		if resizeSession == s {
 			resizeSession = nil
@@ -411,6 +379,7 @@ func main() {
 			})
 		}()
 	})
+	disconnectButton.Importance = widget.DangerImportance
 	disconnectButton.Disable()
 
 	algorithms := widget.NewButton("SSH 加密算法", func() {
@@ -422,9 +391,9 @@ func main() {
 		dialog.ShowInformation("SSH 算法能力", body, w)
 	})
 
-	top := container.NewVBox(connectionFields, authFields, serialFields)
+	top := container.NewVBox(connectionFields, serialFields)
 	header := container.NewBorder(nil, nil, widget.NewLabelWithStyle("XYZshell", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
-		container.NewHBox(algorithms, connectButton, disconnectButton), status)
+		container.NewHBox(algorithms, pasteButton, connectButton, disconnectButton), status)
 	w.SetContent(container.NewBorder(container.NewVBox(header, top), cipherStatus, nil, nil, terminalArea))
 	w.SetOnClosed(func() {
 		termView.RemoveListener(resizeEvents)

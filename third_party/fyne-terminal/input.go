@@ -209,7 +209,7 @@ func (t *Terminal) TypedShortcut(s fyne.Shortcut) {
 			if sh.Secondary {
 				t.pasteText(t.selectClipboard()) // shift+ins
 			} else {
-				_, _ = t.in.Write([]byte{0x16})
+				t.pasteText(fyne.CurrentApp().Clipboard())
 			}
 		case *fyne.ShortcutUndo:
 			_, _ = t.in.Write([]byte{0x1a})
