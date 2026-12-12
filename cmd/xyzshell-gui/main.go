@@ -52,6 +52,7 @@ func main() {
 	password.SetPlaceHolder("密码")
 	serialPort := widget.NewSelectEntry(nil)
 	serialPort.SetPlaceHolder("COM3 或 /dev/ttyUSB0")
+	serialPort.Wrapping = fyne.TextWrapOff
 	serialPort.Scroll = fyne.ScrollNone
 	baud := widget.NewEntry()
 	baud.SetText("9600")
@@ -66,10 +67,11 @@ func main() {
 	termView := terminal.New()
 	historyGrid := widget.NewTextGrid()
 	historyGrid.Scroll = fyne.ScrollNone
+	historyContent := &scrollbackHistoryGrid{TextGrid: historyGrid}
 	historyRows := &scrollbackRowQueue{}
 	termView.SetScrollbackHandler(historyRows.Append)
 	liveTerminal := &scrollbackTerminal{Terminal: termView, viewportHeight: 420}
-	scrollbackContent := container.NewVBox(historyGrid, liveTerminal)
+	scrollbackContent := container.NewVBox(historyContent, liveTerminal)
 	historyScroll := container.NewVScroll(scrollbackContent)
 	scrollbackView := &scrollbackScroll{Scroll: historyScroll, terminal: liveTerminal, history: historyGrid}
 	liveTerminal.onScroll = scrollbackView.Scrolled

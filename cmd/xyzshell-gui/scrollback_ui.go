@@ -14,6 +14,18 @@ const (
 	maxScrollbackRows   = 8000
 )
 
+// scrollbackHistoryGrid prevents long historical lines from widening the
+// shared scroll content beyond the viewport. The terminal should always use
+// the available window width and clip older lines at the edge.
+type scrollbackHistoryGrid struct {
+	*widget.TextGrid
+}
+
+func (g *scrollbackHistoryGrid) MinSize() fyne.Size {
+	size := g.TextGrid.MinSize()
+	return fyne.NewSize(0, size.Height)
+}
+
 // scrollbackTerminal keeps the live screen at the bottom of the same scroll
 // area as the rows that have moved off its screen.
 type scrollbackTerminal struct {
@@ -68,10 +80,18 @@ func (s *scrollbackScroll) MinSize() fyne.Size {
 }
 
 func (s *scrollbackScroll) Resize(size fyne.Size) {
+	wasAtBottom := s.AtBottom()
 	if s.terminal != nil {
 		s.terminal.viewportHeight = size.Height
 	}
 	s.Scroll.Resize(size)
+	if s.terminal != nil {
+		terminalWidth := fyne.Max(s.Content.Size().Width, size.Width)
+		s.terminal.Resize(fyne.NewSize(terminalWidth, size.Height))
+	}
+	if wasAtBottom {
+		s.Scroll.ScrollToBottom()
+	}
 }
 
 func (s *scrollbackScroll) AtBottom() bool {
