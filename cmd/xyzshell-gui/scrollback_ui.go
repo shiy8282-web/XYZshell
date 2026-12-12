@@ -31,6 +31,20 @@ func (g *scrollbackHistoryGrid) MinSize() fyne.Size {
 	return fyne.NewSize(0, g.lineHeight*float32(len(g.Rows)))
 }
 
+func (g *scrollbackHistoryGrid) Resize(size fyne.Size) {
+	current := g.TextGrid.Size()
+	width := current.Width
+	if width <= 0 {
+		width = size.Width
+	}
+	if current.Width == width && current.Height == size.Height {
+		return
+	}
+	// The history uses fixed terminal cells. Resizing its width would refresh
+	// every retained row on each mouse-move during window resizing.
+	g.TextGrid.Resize(fyne.NewSize(width, size.Height))
+}
+
 // scrollbackTerminal keeps the live screen at the bottom of the same scroll
 // area as the rows that have moved off its screen.
 type scrollbackTerminal struct {
@@ -88,6 +102,12 @@ func (s *scrollbackScroll) Resize(size fyne.Size) {
 		s.terminal.viewportHeight = size.Height
 	}
 	s.Scroll.Resize(size)
+	if s.terminal != nil {
+		target := fyne.NewSize(s.Content.Size().Width, size.Height)
+		if s.terminal.Size() != target {
+			s.terminal.Resize(target)
+		}
+	}
 	if wasAtBottom {
 		s.Scroll.ScrollToBottom()
 	}
