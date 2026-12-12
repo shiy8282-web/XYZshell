@@ -118,7 +118,7 @@ func main() {
 	portField := inlineField("端口", port, 72)
 	userField := inlineField("用户名", user, 132)
 	passwordField := inlineField("密码", password, 132)
-	serialField := inlineField("串口", serialPort, 92)
+	serialField := inlineField("串口", serialPort, 122)
 	baudField := inlineField("波特率", baud, 72)
 	dataBitsField := inlineField("数据位", dataBits, 64)
 	parityField := inlineField("校验位", parity, 76)
@@ -135,39 +135,40 @@ func main() {
 		}
 	})
 	protocolField := inlineField("连接方式", protocol, 92)
-	connectionFields := container.NewHBox(
-		protocolField, hostField, portField, userField, passwordField, layout.NewSpacer())
-	serialFields := container.NewHBox(
-		serialField, refreshPorts, baudField, dataBitsField, parityField, stopBitsField, layout.NewSpacer())
-	serialFields.Hide()
-	setVisible := func(obj fyne.CanvasObject, visible bool) {
-		if visible {
-			obj.Show()
-		} else {
-			obj.Hide()
-		}
-	}
+	connectionFields := container.NewHBox()
+	wasSerial := false
 	updateFields := func(value string) {
 		isSerial := value == "Serial"
 		isSSH := value == "SSH"
-		setVisible(hostField, !isSerial)
-		setVisible(portField, !isSerial)
-		setVisible(userField, isSSH)
-		setVisible(passwordField, isSSH)
-		setVisible(serialField, isSerial)
-		setVisible(serialFields, isSerial)
+		fields := []fyne.CanvasObject{protocolField}
+		if isSerial {
+			fields = append(fields, serialField, refreshPorts, baudField, dataBitsField, parityField, stopBitsField, layout.NewSpacer())
+		} else {
+			fields = append(fields, hostField, portField)
+			if isSSH {
+				fields = append(fields, userField, passwordField)
+			}
+			fields = append(fields, layout.NewSpacer())
+		}
+		connectionFields.Objects = fields
+		connectionFields.Refresh()
 		if value == "Telnet" && port.Text == "22" {
 			port.SetText("23")
 		} else if value == "SSH" && port.Text == "23" {
 			port.SetText("22")
 		}
+		if isSerial && !wasSerial && refreshPorts.OnTapped != nil {
+			refreshPorts.OnTapped()
+		}
+		wasSerial = isSerial
 	}
 	protocol.OnChanged = updateFields
 	updateFields(protocol.Selected)
 
 	var current terminalSession
 	connecting := false
-	var connectButton, disconnectButton, pasteButton *widget.Button
+	var connectButton, disconnectButton *widget.Button
+	var pasteButton *hoverTooltipButton
 
 	connectButton = widget.NewButton("连接", func() {
 		if connecting || current != nil {
@@ -345,7 +346,7 @@ func main() {
 		}()
 	})
 	connectButton.Importance = widget.SuccessImportance
-	pasteButton = widget.NewButton("粘贴", func() {
+	pasteButton = newHoverTooltipButton("粘贴", "粘贴内容", func() {
 		if current == nil {
 			return
 		}
@@ -354,7 +355,7 @@ func main() {
 			return
 		}
 		w.Canvas().Focus(liveTerminal)
-	})
+	}, w)
 	pasteButton.Importance = widget.LowImportance
 	pasteButton.Disable()
 	password.OnSubmitted = func(string) {
@@ -392,10 +393,16 @@ func main() {
 		alg := sshclient.OfferedAlgorithms()
 		body := fmt.Sprintf("协商顺序：现代算法优先，旧算法仅在设备不支持现代算法时作为回退。\n\n密钥交换\n%s\n\n主机密钥\n%s\n\n加密\n%s\n\nMAC\n%s",
 			strings.Join(alg.KeyExchanges, "\n"), strings.Join(alg.HostKeys, "\n"), strings.Join(alg.Ciphers, "\n"), strings.Join(alg.MACs, "\n"))
-		dialog.ShowInformation("SSH 算法能力", body, w)
+		content := widget.NewLabel(body)
+		content.Wrapping = fyne.TextWrapWord
+		scroll := container.NewVScroll(content)
+		panel := container.NewGridWrap(fyne.NewSize(680, 420), scroll)
+		algorithmDialog := dialog.NewCustom("SSH 算法能力", "关闭", panel, w)
+		algorithmDialog.Resize(fyne.NewSize(700, 460))
+		algorithmDialog.Show()
 	})
 
-	top := container.NewVBox(connectionFields, serialFields)
+	top := container.NewVBox(connectionFields)
 	header := container.NewBorder(nil, nil, widget.NewLabelWithStyle("XYZshell", fyne.TextAlignLeading, fyne.TextStyle{Bold: true}),
 		container.NewHBox(algorithms, pasteButton, connectButton, disconnectButton), status)
 	w.SetContent(container.NewBorder(container.NewVBox(header, top), cipherStatus, nil, nil, terminalArea))

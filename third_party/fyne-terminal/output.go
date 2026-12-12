@@ -326,6 +326,9 @@ func (t *Terminal) handleOutputChar(r rune) {
 	}
 	t.lastChar = r
 	t.cursorCol++
+	if t.cursorMoved != nil {
+		t.cursorMoved()
+	}
 }
 
 func (t *Terminal) ringBell() {

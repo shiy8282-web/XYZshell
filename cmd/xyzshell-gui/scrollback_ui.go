@@ -58,6 +58,12 @@ type scrollbackScroll struct {
 	showNotice bool
 }
 
+func (s *scrollbackScroll) MinSize() fyne.Size {
+	// Keep the app window resizable even after a long session has accumulated
+	// many rows in the scrollback content.
+	return fyne.NewSize(320, 200)
+}
+
 func (s *scrollbackScroll) Resize(size fyne.Size) {
 	if s.terminal != nil {
 		s.terminal.viewportHeight = size.Height
