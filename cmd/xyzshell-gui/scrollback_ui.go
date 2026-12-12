@@ -19,11 +19,16 @@ const (
 // the available window width and clip older lines at the edge.
 type scrollbackHistoryGrid struct {
 	*widget.TextGrid
+	lineHeight float32
 }
 
 func (g *scrollbackHistoryGrid) MinSize() fyne.Size {
-	size := g.TextGrid.MinSize()
-	return fyne.NewSize(0, size.Height)
+	if g.lineHeight == 0 {
+		probe := widget.NewTextGrid()
+		probe.Rows = []widget.TextGridRow{{Cells: []widget.TextGridCell{{Rune: 'X'}}}}
+		g.lineHeight = probe.MinSize().Height
+	}
+	return fyne.NewSize(0, g.lineHeight*float32(len(g.Rows)))
 }
 
 // scrollbackTerminal keeps the live screen at the bottom of the same scroll
@@ -45,9 +50,6 @@ func (t *scrollbackTerminal) MinSize() fyne.Size {
 func (t *scrollbackTerminal) Resize(size fyne.Size) {
 	t.viewportHeight = size.Height
 	t.Terminal.Resize(size)
-	// Terminal.Resize updates its canvas only when the character grid changes.
-	// Keep its pixel bounds synchronized during single-edge window resizing too.
-	t.Terminal.BaseWidget.Resize(size)
 }
 
 // MouseDown focuses the wrapper that is embedded in the scroll content.
@@ -80,15 +82,12 @@ func (s *scrollbackScroll) MinSize() fyne.Size {
 }
 
 func (s *scrollbackScroll) Resize(size fyne.Size) {
-	wasAtBottom := s.AtBottom()
+	heightChanged := size.Height != s.Size().Height
+	wasAtBottom := heightChanged && s.AtBottom()
 	if s.terminal != nil {
 		s.terminal.viewportHeight = size.Height
 	}
 	s.Scroll.Resize(size)
-	if s.terminal != nil {
-		terminalWidth := fyne.Max(s.Content.Size().Width, size.Width)
-		s.terminal.Resize(fyne.NewSize(terminalWidth, size.Height))
-	}
 	if wasAtBottom {
 		s.Scroll.ScrollToBottom()
 	}

@@ -12,8 +12,8 @@ import (
 const (
 	clipboardPreviewWidth  = 300
 	clipboardPreviewHeight = 84
-	tooltipShowDelay       = 450 * time.Millisecond
-	tooltipHideDelay       = 120 * time.Millisecond
+	tooltipShowDelay       = 300 * time.Millisecond
+	tooltipHideDelay       = 180 * time.Millisecond
 )
 
 type hoverTooltipButton struct {
@@ -106,7 +106,7 @@ func (b *hoverTooltipButton) showClipboardPreview() {
 	}
 	b.preview.SetText(text)
 
-	buttonPos := fyne.CurrentApp().Driver().AbsolutePositionForObject(b.Button)
+	buttonPos := fyne.CurrentApp().Driver().AbsolutePositionForObject(b)
 	popupPos := fyne.NewPos(buttonPos.X, buttonPos.Y+b.Button.Size().Height+3)
 	canvasSize := b.canvas.Size()
 	if popupPos.X+clipboardPreviewWidth > canvasSize.Width {

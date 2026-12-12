@@ -281,6 +281,11 @@ func (t *Terminal) RemoveListener(listener chan Config) {
 // Resize is called when this terminal widget has been resized.
 // It ensures that the virtual terminal is within the bounds of the widget.
 func (t *Terminal) Resize(s fyne.Size) {
+	// Keep the widget's pixel bounds current even if the terminal character
+	// grid remains the same size. This lets its parent resize smoothly without
+	// forcing a PTY resize until rows or columns actually change.
+	t.BaseWidget.Resize(s)
+
 	cellSize := t.guessCellSize()
 	cols := uint(math.Floor(float64(s.Width) / float64(cellSize.Width)))
 	rows := uint(math.Floor(float64(s.Height) / float64(cellSize.Height)))
@@ -288,7 +293,6 @@ func (t *Terminal) Resize(s fyne.Size) {
 		return
 	}
 
-	t.BaseWidget.Resize(s)
 	if t.content != nil {
 		t.content.Resize(fyne.NewSize(float32(cols)*cellSize.Width, float32(rows)*cellSize.Height))
 	}
