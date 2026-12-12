@@ -52,6 +52,7 @@ func main() {
 	password.SetPlaceHolder("密码")
 	serialPort := widget.NewSelectEntry(nil)
 	serialPort.SetPlaceHolder("COM3 或 /dev/ttyUSB0")
+	serialPort.Scroll = fyne.ScrollNone
 	baud := widget.NewEntry()
 	baud.SetText("9600")
 	dataBits := widget.NewSelect([]string{"5", "6", "7", "8"}, nil)
@@ -346,7 +347,9 @@ func main() {
 		}()
 	})
 	connectButton.Importance = widget.SuccessImportance
-	pasteButton = newHoverTooltipButton("粘贴", "粘贴内容", func() {
+	pasteButton = newHoverTooltipButton("粘贴", func() string {
+		return a.Clipboard().Content()
+	}, func() {
 		if current == nil {
 			return
 		}

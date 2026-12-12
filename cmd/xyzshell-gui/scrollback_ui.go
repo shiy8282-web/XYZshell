@@ -33,6 +33,9 @@ func (t *scrollbackTerminal) MinSize() fyne.Size {
 func (t *scrollbackTerminal) Resize(size fyne.Size) {
 	t.viewportHeight = size.Height
 	t.Terminal.Resize(size)
+	// Terminal.Resize updates its canvas only when the character grid changes.
+	// Keep its pixel bounds synchronized during single-edge window resizing too.
+	t.Terminal.BaseWidget.Resize(size)
 }
 
 // MouseDown focuses the wrapper that is embedded in the scroll content.
